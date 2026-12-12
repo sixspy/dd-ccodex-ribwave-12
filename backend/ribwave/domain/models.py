@@ -107,6 +107,10 @@ class AirSlot:
     ps_assembled: str = ""
     af_plan: list[float] = field(default_factory=list)
     rt_assembled: str = ""
+    band_no: str = ""
+    path_lane: str = ""
+    contest_id: int | None = None
+    state: str = "active"
 
     @classmethod
     def from_mapping(cls, row: dict) -> AirSlot:
@@ -134,6 +138,10 @@ class AirSlot:
             ps_assembled=str(row.get("ps_assembled", "")),
             af_plan=list(row.get("af_plan") or []),
             rt_assembled=str(row.get("rt_assembled", "")),
+            band_no=str(row.get("band_no", "") or ""),
+            path_lane=str(row.get("path_lane", "") or ""),
+            contest_id=row.get("contest_id"),
+            state=str(row.get("state", "active") or "active"),
         )
 
     def as_dict(self) -> dict:
@@ -161,6 +169,10 @@ class AirSlot:
             "ps_assembled": self.ps_assembled,
             "af_plan": list(self.af_plan),
             "rt_assembled": self.rt_assembled,
+            "band_no": self.band_no,
+            "path_lane": self.path_lane,
+            "contest_id": self.contest_id,
+            "state": self.state,
         }
 
 
@@ -174,6 +186,10 @@ class ScrapTicket:
     hex_body: str
     piled_at: str
     reel_no: str = ""
+    band_no: str = ""
+    path_lane: str = ""
+    contest_id: int | None = None
+    disposition: str = ""
 
     @classmethod
     def from_mapping(cls, row: dict) -> ScrapTicket:
@@ -186,6 +202,10 @@ class ScrapTicket:
             hex_body=str(row["hex_body"]),
             piled_at=str(row["piled_at"]),
             reel_no=str(row.get("reel_no", "")),
+            band_no=str(row.get("band_no", "") or ""),
+            path_lane=str(row.get("path_lane", "") or ""),
+            contest_id=row.get("contest_id"),
+            disposition=str(row.get("disposition", "") or ""),
         )
 
     def as_dict(self) -> dict:
@@ -198,6 +218,10 @@ class ScrapTicket:
             "hex_body": self.hex_body,
             "piled_at": self.piled_at,
             "reel_no": self.reel_no,
+            "band_no": self.band_no,
+            "path_lane": self.path_lane,
+            "contest_id": self.contest_id,
+            "disposition": self.disposition,
         }
 
 

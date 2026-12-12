@@ -7,6 +7,7 @@
 from __future__ import annotations
 
 import sqlite3
+import threading
 from pathlib import Path
 
 SCHEMA = """
@@ -47,7 +48,9 @@ CREATE TABLE IF NOT EXISTS incoming_reels (
     verdict TEXT NOT NULL,
     pi_hex TEXT NOT NULL,
     group_label TEXT NOT NULL,
-    ps_text TEXT NOT NULL
+    ps_text TEXT NOT NULL,
+    band_no TEXT NOT NULL DEFAULT '',
+    path_lane TEXT NOT NULL DEFAULT ''
 );
 
 CREATE TABLE IF NOT EXISTS on_air_slots (
@@ -69,6 +72,10 @@ CREATE TABLE IF NOT EXISTS on_air_slots (
     encoder_lane TEXT NOT NULL,
     crc_mode TEXT NOT NULL,
     aired_at TEXT NOT NULL,
+    band_no TEXT NOT NULL DEFAULT '',
+    path_lane TEXT NOT NULL DEFAULT '',
+    contest_id INTEGER,
+    state TEXT NOT NULL DEFAULT 'active',
     FOREIGN KEY (reel_id) REFERENCES incoming_reels(id)
 );
 
@@ -80,7 +87,46 @@ CREATE TABLE IF NOT EXISTS reject_pile (
     pi_hex TEXT NOT NULL,
     hex_body TEXT NOT NULL,
     piled_at TEXT NOT NULL,
+    band_no TEXT NOT NULL DEFAULT '',
+    path_lane TEXT NOT NULL DEFAULT '',
+    contest_id INTEGER,
+    disposition TEXT NOT NULL DEFAULT '',
     FOREIGN KEY (reel_id) REFERENCES incoming_reels(id)
+);
+
+CREATE TABLE IF NOT EXISTS path_contests (
+    id INTEGER PRIMARY KEY,
+    contest_no TEXT NOT NULL UNIQUE,
+    band_no TEXT NOT NULL,
+    rule_code TEXT NOT NULL,
+    status TEXT NOT NULL,
+    winner_lane TEXT,
+    winner_ticket_id INTEGER,
+    winner_slot_id INTEGER,
+    decided_by TEXT,
+    decided_at TEXT,
+    created_at TEXT NOT NULL,
+    collision_at TEXT,
+    gate_ms REAL NOT NULL DEFAULT 0
+);
+
+CREATE TABLE IF NOT EXISTS contest_tickets (
+    id INTEGER PRIMARY KEY,
+    contest_id INTEGER NOT NULL,
+    lane TEXT NOT NULL,
+    lane_label TEXT NOT NULL,
+    reel_id INTEGER NOT NULL,
+    scrap_id INTEGER NOT NULL,
+    pi_hex TEXT NOT NULL,
+    hex_body TEXT NOT NULL,
+    ps_text TEXT NOT NULL DEFAULT '',
+    arrived_at TEXT NOT NULL,
+    arrived_offset_ms INTEGER NOT NULL DEFAULT 0,
+    gate_ms REAL NOT NULL DEFAULT 0,
+    UNIQUE(contest_id, lane),
+    FOREIGN KEY (contest_id) REFERENCES path_contests(id),
+    FOREIGN KEY (reel_id) REFERENCES incoming_reels(id),
+    FOREIGN KEY (scrap_id) REFERENCES reject_pile(id)
 );
 
 CREATE TABLE IF NOT EXISTS tx_power (
@@ -99,7 +145,35 @@ CREATE INDEX IF NOT EXISTS ix_reels_time ON incoming_reels(received_at);
 CREATE INDEX IF NOT EXISTS ix_air_pi ON on_air_slots(pi_hex, aired_at);
 CREATE INDEX IF NOT EXISTS ix_session_exp ON session_tokens(expires_at);
 CREATE INDEX IF NOT EXISTS ix_power_site ON tx_power(site_code, sampled_at);
+CREATE INDEX IF NOT EXISTS ix_contest_band ON path_contests(band_no, status);
+CREATE INDEX IF NOT EXISTS ix_ticket_contest ON contest_tickets(contest_id);
+CREATE INDEX IF NOT EXISTS ix_scrap_contest ON reject_pile(contest_id);
+-- 零重复落账的数据库兜底：同一带号只允许一条活动播出槽。
+CREATE UNIQUE INDEX IF NOT EXISTS ux_air_active_band
+    ON on_air_slots(band_no) WHERE state = 'active' AND band_no <> '';
 """
+
+# 旧库（ribwave-12 之前的 data/ribwave.sqlite）补列用；新库建表已含这些列。
+COLUMN_MIGRATIONS: tuple[tuple[str, str, str], ...] = (
+    ("incoming_reels", "band_no", "TEXT NOT NULL DEFAULT ''"),
+    ("incoming_reels", "path_lane", "TEXT NOT NULL DEFAULT ''"),
+    ("on_air_slots", "band_no", "TEXT NOT NULL DEFAULT ''"),
+    ("on_air_slots", "path_lane", "TEXT NOT NULL DEFAULT ''"),
+    ("on_air_slots", "contest_id", "INTEGER"),
+    ("on_air_slots", "state", "TEXT NOT NULL DEFAULT 'active'"),
+    ("reject_pile", "band_no", "TEXT NOT NULL DEFAULT ''"),
+    ("reject_pile", "path_lane", "TEXT NOT NULL DEFAULT ''"),
+    ("reject_pile", "contest_id", "INTEGER"),
+    ("reject_pile", "disposition", "TEXT NOT NULL DEFAULT ''"),
+)
+
+
+def migrate_columns(con: sqlite3.Connection) -> None:
+    for table, column, declaration in COLUMN_MIGRATIONS:
+        columns = con.execute(f"PRAGMA table_info({table})").fetchall()
+        names = {row[1] for row in columns}
+        if column not in names:
+            con.execute(f"ALTER TABLE {table} ADD COLUMN {column} {declaration}")
 
 
 def row_dict(row: sqlite3.Row | None) -> dict | None:
@@ -109,6 +183,12 @@ def row_dict(row: sqlite3.Row | None) -> dict | None:
 
 
 class DeskConnection:
+    # 同一库文件的 schema / 迁移每个进程只完整跑一次；之后连接只开库、
+    # 设连接级 PRAGMA。高压并发下避免每条请求重复 executescript 一整套 DDL
+    # 带来的写锁排队（表本身持久化在库文件里，不存在跨连接不可见问题）。
+    _ensure_lock = threading.Lock()
+    _ensured_paths: set[str] = set()
+
     def __init__(self, path: Path) -> None:
         self.path = Path(path)
         self._con: sqlite3.Connection | None = None
@@ -118,7 +198,13 @@ class DeskConnection:
         self._con = sqlite3.connect(self.path)
         self._con.row_factory = sqlite3.Row
         self._con.execute("PRAGMA foreign_keys = ON")
-        self._con.executescript(SCHEMA)
+        self._con.execute("PRAGMA busy_timeout = 5000")
+        key = str(self.path.resolve())
+        with self._ensure_lock:
+            if key not in self._ensured_paths:
+                self._con.executescript(SCHEMA)
+                migrate_columns(self._con)
+                self._ensured_paths.add(key)
         return self
 
     def __exit__(self, exc_type, exc, tb) -> bool:

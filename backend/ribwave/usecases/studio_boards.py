@@ -42,9 +42,10 @@ class StudioBoards:
             program = catalog.get(slot.pi_hex, {})
             slot.call_name = str(program.get("call_name", ""))
             slot.site_code = str(program.get("site_code", ""))
-            names = ps_map.get(slot.pi_hex)
+            band_key = slot.band_no or ""
+            names = ps_map.get((slot.pi_hex, band_key))
             slot.ps_assembled = names.text() if names else ""
-            plan = af_map.get(slot.pi_hex)
+            plan = af_map.get((slot.pi_hex, band_key))
             slot.af_plan = plan.mhz() if plan else []
             radio = rt_map.get((slot.pi_hex, slot.version))
             slot.rt_assembled = radio.text() if radio else ""
@@ -60,16 +61,19 @@ class StudioBoards:
             return [needle.as_dict() for needle in self.power.list_latest(con)]
 
 
-def _assemble(slots: list[AirSlot]) -> tuple[dict[str, PsBuffer], dict[str, AfPlan], dict[tuple[str, str], RtBuffer]]:
-    ps_map: dict[str, PsBuffer] = {}
-    af_map: dict[str, AfPlan] = {}
+def _assemble(slots: list[AirSlot]) -> tuple[dict[tuple[str, str], PsBuffer], dict[tuple[str, str], AfPlan], dict[tuple[str, str], RtBuffer]]:
+    # PS/AF 按 (节目识别, 播控带号) 分别拼：ribwave-12 的主备通路带号条目
+    # 是独立账，不能并入同 PI 基线节目的多段节目名 / 频率单。
+    ps_map: dict[tuple[str, str], PsBuffer] = {}
+    af_map: dict[tuple[str, str], AfPlan] = {}
     rt_map: dict[tuple[str, str], RtBuffer] = {}
     for slot in reversed(slots):
+        band_key = slot.band_no or ""
         if slot.group_type == 0 and len(slot.segment_text) == 2:
-            buffer = ps_map.setdefault(slot.pi_hex, PsBuffer())
+            buffer = ps_map.setdefault((slot.pi_hex, band_key), PsBuffer())
             buffer.put(slot.segment_addr, slot.segment_text)
         if slot.group_type == 0 and slot.version == "A" and slot.af_codes:
-            plan = af_map.setdefault(slot.pi_hex, AfPlan())
+            plan = af_map.setdefault((slot.pi_hex, band_key), AfPlan())
             codes: list[int] = []
             for part in slot.af_codes.split(","):
                 if part.isdigit():

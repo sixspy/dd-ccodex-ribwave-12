@@ -263,3 +263,262 @@ textarea { min-height: 96px; resize: vertical; }
 .stack-rail .rail-block:first-child { border-top: 0; }
 .stack-rail .rail-scroll { flex: 1; min-height: 0; }
 .strip { display: none !important; }
+
+/* ============================================================
+   ribwave-12 双通路争用（乙路径）：登录规则条 / 带轴 / 裁决面 / 通路灯
+   ============================================================ */
+button, input, textarea, select { font: inherit; color: inherit; }
+select {
+  width: 100%;
+  background: #241f1b;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+select option { background: #241f1b; color: var(--ink); }
+
+/* 登录页规则锁定说明 */
+.rule-lock {
+  margin: 4px 0 6px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(227, 179, 65, 0.55);
+  background: rgba(227, 179, 65, 0.08);
+}
+.rule-lock strong { color: #e3b341; font-size: 13px; letter-spacing: 0.04em; }
+.rule-lock p { margin: 6px 0 0; font-size: 12.5px; line-height: 1.6; color: var(--muted); }
+.gate-hint { margin: 12px 0 0; text-align: center; color: var(--muted); font-size: 12px; }
+
+/* 顶栏登录条上的固定规则徽标 */
+.topbar-right { gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
+.rule-chip {
+  font-size: 12px;
+  color: #1d1a12;
+  background: linear-gradient(135deg, #e3b341, #d8a24a);
+  border-radius: 999px;
+  padding: 4px 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.who { white-space: nowrap; }
+
+/* 控制台整体：顶栏 + 三栏 + 裁决坞，占满一屏，各栏内部滚动 */
+.desk-console {
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  grid-template-rows: none;
+}
+.desk-console .topbar { flex: 0 0 64px; }
+.desk-console .stage.tri {
+  display: grid;
+  grid-template-columns: 264px minmax(0, 1.25fr) 336px;
+  gap: 12px;
+  flex: 1 1 auto;
+  min-height: 420px;
+  height: auto;
+}
+.desk-console .stage.tri > * { min-height: 0; }
+
+/* 左：带轴时间线的通路图例 */
+.axis-legend { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; margin-top: 8px; }
+.band-axis-chip {
+  font-size: 11px;
+  color: var(--teal);
+  border: 1px solid rgba(125, 206, 196, 0.5);
+  border-radius: 999px;
+  padding: 1px 8px;
+}
+.legend-item { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; color: var(--muted); font-style: normal; }
+.dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+.dot.fiber, .lane-dot.fiber { background: var(--teal); }
+.dot.micro, .lane-dot.micro { background: #e3b341; }
+.chip-row { display: flex; gap: 6px; flex-wrap: wrap; }
+.chip.hold { color: #e3b341; background: rgba(227, 179, 65, 0.16); }
+.chip.sealed { color: var(--coral); background: rgba(224, 122, 98, 0.16); }
+.chip.lane-chip.fiber { color: var(--teal); background: rgba(125, 206, 196, 0.14); }
+.chip.lane-chip.micro { color: #e3b341; background: rgba(227, 179, 65, 0.14); }
+.reel-card.hold { box-shadow: inset 3px 0 0 #e3b341; }
+.reel-card.sealed { box-shadow: inset 3px 0 0 var(--coral); opacity: 0.82; }
+
+/* 中：作曲台通路提示与按钮行 */
+.lane-hint { margin: 0; font-size: 12px; line-height: 1.5; color: #e3b341; }
+.composer-actions { justify-content: flex-end; flex-wrap: wrap; }
+.composer-actions button { padding: 9px 14px; font-size: 13px; }
+
+/* 右轨：四个块（通路灯 / 址功率 / 播出册 / 废组匣） */
+.stack-rail {
+  grid-template-rows: minmax(168px, 0.9fr) minmax(132px, 0.75fr) minmax(176px, 1.15fr) minmax(132px, 0.9fr);
+}
+.lamp-scroll { padding-bottom: 8px; }
+.lamp-group { margin-bottom: 8px; }
+.lamp-band { margin: 0 0 6px; font-size: 12px; color: var(--teal); letter-spacing: 0.08em; }
+.lamp {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  margin: 0 0 6px;
+  border-radius: 12px;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+}
+.lamp .bulb {
+  width: 16px; height: 16px; border-radius: 50%;
+  background: #57504a;
+  box-shadow: inset 0 0 3px rgba(0,0,0,0.6);
+  flex: 0 0 auto;
+}
+.lamp-text { display: flex; flex-direction: column; min-width: 0; }
+.lamp-text strong { font-size: 14px; }
+.lamp-state { margin-left: auto; font-style: normal; font-size: 12px; border-radius: 999px; padding: 2px 9px; background: #4a4038; color: var(--muted); white-space: nowrap; }
+.lamp.exclusive { border-color: rgba(143, 191, 154, 0.7); background: rgba(143, 191, 154, 0.12); }
+.lamp.exclusive .bulb {
+  background: var(--ok);
+  box-shadow: 0 0 10px rgba(143, 191, 154, 0.9), 0 0 22px rgba(143, 191, 154, 0.45);
+  animation: lamp-pulse 1.6s ease-in-out infinite;
+}
+.lamp.exclusive .lamp-state { background: var(--ok); color: #16312e; font-weight: 700; }
+.lamp.hold { border-color: rgba(227, 179, 65, 0.65); background: rgba(227, 179, 65, 0.09); }
+.lamp.hold .bulb { background: #e3b341; box-shadow: 0 0 8px rgba(227, 179, 65, 0.7); }
+.lamp.hold .lamp-state { background: rgba(227, 179, 65, 0.22); color: #e3b341; }
+.lamp.sealed { opacity: 0.78; }
+.lamp.sealed .bulb { background: #6b5550; }
+.lamp.sealed .lamp-state { background: rgba(224, 122, 98, 0.18); color: var(--coral); }
+.lamp.idle .lamp-state { background: #4a4038; color: var(--muted); }
+@keyframes lamp-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.62; } }
+
+.lane-tag {
+  font-size: 12px;
+  color: var(--teal);
+  display: block;
+  margin-top: 2px;
+}
+.lane-tag i { font-style: normal; color: var(--coral); }
+.slot-card.band-slot { border-color: rgba(125, 206, 196, 0.55); }
+.slot-card.superseded { opacity: 0.55; }
+.scrap-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.disp-chip { font-style: normal; font-size: 11px; border-radius: 999px; padding: 2px 8px; white-space: nowrap; }
+.disp-chip.hold, .disp-chip.hold_draft { color: #e3b341; background: rgba(227, 179, 65, 0.16); }
+.disp-chip.promoted { color: var(--teal); background: rgba(125, 206, 196, 0.16); }
+.disp-chip.sealed_lost { color: var(--coral); background: rgba(224, 122, 98, 0.16); }
+.scrap-card.hold_draft { box-shadow: inset 3px 0 0 #e3b341; }
+.scrap-card.promoted { box-shadow: inset 3px 0 0 var(--teal); }
+.scrap-card.sealed_lost { box-shadow: inset 3px 0 0 var(--coral); }
+
+/* 下：主备裁决面坞 */
+.contest-dock {
+  margin: 0 12px 12px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  display: flex;
+  flex-direction: column;
+  flex: 0 0 clamp(300px, 36vh, 430px);
+  min-height: 260px;
+  overflow: hidden;
+}
+.contest-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px 10px;
+  border-bottom: 1px solid var(--line);
+  flex-wrap: wrap;
+}
+.contest-title h2 { margin: 4px 0 0; font-size: 21px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.rule-tag {
+  font-size: 12px;
+  font-weight: 400;
+  color: #e3b341;
+  border: 1px solid rgba(227, 179, 65, 0.5);
+  border-radius: 999px;
+  padding: 3px 10px;
+  white-space: nowrap;
+}
+.contest-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.gate-stat { font-size: 12px; color: var(--muted); display: inline-flex; align-items: center; gap: 6px; }
+.gate-stat b { color: var(--ok); font-family: Consolas, monospace; }
+.gate-stat b.over { color: var(--coral); }
+.gate-stat em { font-style: normal; color: var(--teal); }
+.budget-dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+.budget-dot.ok { background: var(--ok); box-shadow: 0 0 8px rgba(143, 191, 154, 0.8); }
+.budget-dot.bad { background: var(--coral); }
+.collision-btn { background: linear-gradient(135deg, #e07a62, #d8a24a); color: #241a12; font-weight: 800; }
+.contest-scroll { overflow: auto; padding: 12px 16px 14px; display: grid; gap: 12px; align-content: start; }
+.contest-empty { margin: 0; padding: 22px; text-align: center; line-height: 1.8; }
+.case-card {
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 12px 14px;
+  display: grid;
+  gap: 10px;
+}
+.case-card.awaiting { border-color: rgba(227, 179, 65, 0.55); }
+.case-card.open { border-color: rgba(125, 206, 196, 0.4); }
+.case-card.resolved { border-color: rgba(143, 191, 154, 0.45); }
+.case-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.case-no { font-size: 15px; letter-spacing: 0.04em; }
+.band-badge { font-size: 12px; color: var(--teal); border: 1px solid rgba(125, 206, 196, 0.45); border-radius: 999px; padding: 2px 10px; }
+.case-status { font-style: normal; font-size: 12px; border-radius: 999px; padding: 2px 10px; }
+.case-status.awaiting { color: #e3b341; background: rgba(227, 179, 65, 0.16); }
+.case-status.open { color: var(--teal); background: rgba(125, 206, 196, 0.14); }
+.case-status.resolved { color: var(--ok); background: rgba(143, 191, 154, 0.16); }
+.case-time { margin-left: auto; }
+.ticket-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.ticket {
+  background: #241f1b;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 10px 12px;
+  display: grid;
+  gap: 5px;
+}
+.ticket.hold { border-top: 3px solid #e3b341; }
+.ticket.win { border-top: 3px solid var(--ok); }
+.ticket.lose { border-top: 3px solid var(--coral); opacity: 0.85; }
+.ticket-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.lane-dot { width: 10px; height: 10px; border-radius: 50%; flex: 0 0 auto; }
+.lane-code { font-style: normal; font-size: 11px; color: var(--muted); font-family: Consolas, monospace; }
+.ticket-head .disp-chip { margin-left: auto; }
+.ticket-hex { font-size: 13px; word-break: break-all; color: var(--ink); background: #1c1916; border-radius: 8px; padding: 6px 8px; }
+.decide-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; border-top: 1px dashed var(--line); padding-top: 10px; }
+.decide-hint { font-size: 13px; color: var(--muted); flex: 1 1 320px; line-height: 1.5; }
+.decide-hint.amber { color: #e3b341; }
+.decide-buttons { display: flex; gap: 8px; flex-wrap: wrap; }
+.btn-fiber, .btn-micro {
+  border-radius: 999px;
+  padding: 9px 18px;
+  font-weight: 700;
+  border: 1px solid transparent;
+}
+.btn-fiber { background: var(--teal); color: var(--teal-ink); }
+.btn-fiber:hover:not(:disabled) { filter: brightness(1.08); }
+.btn-micro { background: #e3b341; color: #241a12; }
+.btn-micro:hover:not(:disabled) { filter: brightness(1.08); }
+.btn-fiber:disabled, .btn-micro:disabled { opacity: 0.5; cursor: not-allowed; }
+.verdict-ok { font-size: 13.5px; color: var(--ok); }
+.verdict-seal { font-size: 12.5px; color: var(--coral); }
+
+@media (max-width: 1200px) {
+  .desk-console { height: auto; }
+  .desk-console .stage.tri { grid-template-columns: 1fr; min-height: 0; }
+  .desk-console .stage.tri > .lane,
+  .desk-console .stage.tri > .deck,
+  .desk-console .stage.tri > .rail { min-height: 360px; max-height: 620px; }
+  .contest-dock { flex: none; height: 460px; }
+  .ticket-row { grid-template-columns: 1fr; }
+}
+
+/* 矮屏 / 小视口下的纵向预算保护：中栏作曲台内部滚动，裁决坞可收缩 */
+.desk-console .stage.tri > .deck { overflow-y: auto; }
+.desk-console .contest-dock { flex: 0 1 clamp(260px, 34vh, 400px); min-height: 240px; }
+.desk-console .stage.tri { min-height: 360px; }
+@media (max-height: 800px) {
+  .desk-console .topbar { flex-basis: 56px; }
+  .contest-head { padding: 8px 14px; }
+  .contest-title h2 { font-size: 18px; }
+}
+

@@ -10,6 +10,7 @@ from ribwave.repos.scrap_repo import ScrapRepo
 from ribwave.repos.staff_repo import StaffRepo
 from ribwave.usecases.faults import DeskFault
 from ribwave.usecases.preview_group import PreviewGroup
+from ribwave.usecases.slot_build import segment_of, slot_fields_from_view
 
 LANES = {
     "主值": "主编码",
@@ -39,7 +40,7 @@ class SubmitReel:
             view = self.preview.run(con, hex_body)
             person = self.staff.get_by_badge(con, badge)
             lane = LANES.get(str(person["desk"]), "未排班") if person else "未排班"
-            segment_addr, segment_text = _segment(view)
+            segment_addr, segment_text = segment_of(view)
             verdict = "aired" if view["airable"] else "scrapped"
             reel = self.reels.insert(
                 con,
@@ -58,25 +59,14 @@ class SubmitReel:
             if view["airable"]:
                 slot = self.air.place(
                     con,
-                    {
-                        "reel_id": reel["id"],
-                        "pi_hex": view["pi_hex"],
-                        "group_code": view["group_code"],
-                        "group_type": int(view["group_type"]),
-                        "version": view["version"],
-                        "pty": int(view["pty"]),
-                        "pty_name": view["pty_name"],
-                        "tp": int(view["tp"] or 0),
-                        "ta": -1 if view["ta"] is None else int(view["ta"]),
-                        "music": -1 if view["music"] is None else int(view["music"]),
-                        "segment_addr": segment_addr,
-                        "segment_text": segment_text,
-                        "af_codes": ",".join(str(item["code"]) for item in view["af"]),
-                        "af_text": " / ".join(str(item["label"]) for item in view["af"]),
-                        "encoder_lane": lane,
-                        "crc_mode": view["crc_mode"],
-                        "aired_at": moment,
-                    },
+                    slot_fields_from_view(
+                        view,
+                        reel_id=int(reel["id"]),
+                        moment=moment,
+                        encoder_lane=lane,
+                        segment_addr=segment_addr,
+                        segment_text=segment_text,
+                    ),
                 )
                 aired = slot.as_dict()
             else:
@@ -93,17 +83,3 @@ class SubmitReel:
                 piled = ticket.as_dict()
                 piled["reel_no"] = cleaned_no
         return {"reel": reel, "on_air": aired, "scrap": piled, "preview": view}
-
-
-def _segment(view: dict) -> tuple[int, str]:
-    if view.get("ps_address") is not None and view.get("ps_pair"):
-        return int(view["ps_address"]), str(view["ps_pair"])
-    radio = view.get("radiotext") or None
-    if radio and radio.get("clean") and radio.get("text"):
-        return int(radio["address"]), str(radio["text"])
-    clock = view.get("clock") or None
-    if clock and clock.get("ok") and clock.get("iso"):
-        return 0, str(clock["iso"])
-    if view.get("ps_pair"):
-        return int(view.get("ps_address") or 0), str(view["ps_pair"])
-    return 0, ""

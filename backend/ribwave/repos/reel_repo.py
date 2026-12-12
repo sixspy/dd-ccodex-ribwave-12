@@ -1,4 +1,8 @@
-"""入台带轴。每一条推上来的报文都留在这里，不论最后进槽还是进废组堆。"""
+"""入台带轴。每一条推上来的报文都留在这里，不论最后进槽还是进废组堆。
+
+ribwave-12 起带轴额外记录播控带号（争用键）与来路通路
+（FIBER_MAIN 光缆主路 / MICRO_BACKUP 微波备路），交班时两路各有各的账。
+"""
 
 from __future__ import annotations
 
@@ -18,12 +22,15 @@ class ReelRepo:
         pi_hex: str,
         group_label: str,
         ps_text: str,
+        band_no: str = "",
+        path_lane: str = "",
     ) -> dict:
         cur = con.execute(
             """
             INSERT INTO incoming_reels(
-                reel_no, hex_body, note, badge, received_at, verdict, pi_hex, group_label, ps_text
-            ) VALUES (?,?,?,?,?,?,?,?,?)
+                reel_no, hex_body, note, badge, received_at, verdict,
+                pi_hex, group_label, ps_text, band_no, path_lane
+            ) VALUES (?,?,?,?,?,?,?,?,?,?,?)
             """,
             (
                 reel_no,
@@ -35,6 +42,8 @@ class ReelRepo:
                 pi_hex,
                 group_label,
                 ps_text,
+                band_no,
+                path_lane,
             ),
         )
         row = con.one("SELECT * FROM incoming_reels WHERE id = ?", (int(cur.lastrowid),))
@@ -52,3 +61,9 @@ class ReelRepo:
 
     def get(self, con: DeskConnection, reel_id: int) -> dict | None:
         return con.one("SELECT * FROM incoming_reels WHERE id = ?", (int(reel_id),))
+
+    def set_verdict(self, con: DeskConnection, reel_id: int, verdict: str) -> None:
+        con.execute(
+            "UPDATE incoming_reels SET verdict = ? WHERE id = ?",
+            (verdict, int(reel_id)),
+        )
